@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ኢትዮ-ዘላለም ካላንደር | Michael Precision V5.1</title>
+    <style>
+        :root { --primary: #1a73e8; --ethio-green: #28a745; --ethio-yellow: #ffc107; --ethio-red: #dc3545; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 10px; margin: 0; }
+        .app-container { background: white; width: 100%; max-width: 500px; border-radius: 30px; box-shadow: 0 25px 50px rgba(0,0,0,0.2); overflow: hidden; position: relative; border: 1px solid #ddd; }
+        
+        /* ስፖንሰርሺፕ ባክግራውንድ */
+        .ad-background { position: absolute; top: 220px; left: 50%; transform: translateX(-50%); width: 85%; height: 250px; opacity: 0.07; z-index: 0; pointer-events: none; background: url('https://via.placeholder.com/400x400?text=SPONSOR+LOGO') no-repeat center; background-size: contain; }
+
+        .header { background: linear-gradient(135deg, var(--primary), #0d47a1); color: white; padding: 25px 20px; text-align: center; z-index: 1; position: relative; }
+        .content { padding: 15px; position: relative; z-index: 2; }
+        
+        /* ቋንቋ መቀያየሪያ */
+        .lang-switch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 15px; }
+        .lang-btn { font-size: 11px; padding: 10px 2px; border-radius: 10px; border: 1px solid #ddd; cursor: pointer; background: white; text-align: center; font-weight: bold; transition: 0.3s; }
+        .lang-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 8px rgba(26,115,232,0.3); }
+
+        /* ዊጅት መሰል የፍለጋ ሳጥን */
+        .widget-search { background: #fff; padding: 18px; border-radius: 20px; margin-bottom: 15px; border: 1px solid #eee; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .input-row { display: grid; grid-template-columns: 1fr 1.5fr 1fr 0.8fr; gap: 8px; }
+        select, input { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #ddd; font-size: 14px; outline: none; transition: 0.3s; }
+        select:focus, input:focus { border-color: var(--primary); }
+        
+        /* ካላንደር ግሪድ */
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 5px; }
+        .day-header { font-weight: bold; text-align: center; font-size: 11px; padding: 10px 0; color: #777; text-transform: uppercase; }
+        .calendar-day { text-align: center; padding: 12px 0; border-radius: 15px; border: 1px solid #f9f9f9; background: white; cursor: pointer; min-height: 55px; display: flex; flex-direction: column; justify-content: center; transition: 0.2s; position: relative; }
+        .calendar-day:hover { background: #e8f0fe; transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); z-index: 5; }
+        
+        .greg-num { font-size: 10px; color: #aaa; margin-top: 3px; }
+        .holiday { color: var(--ethio-red); font-weight: bold; }
+        .selected { background: var(--primary) !important; color: white !important; box-shadow: 0 5px 15px rgba(26,115,232,0.4); }
+        .selected .greg-num { color: rgba(255,255,255,0.8); }
+
+        /* የመረጃ ሰሌዳ */
+        .info-panel { margin-top: 15px; padding: 20px; background: linear-gradient(to right, #fff9e6, #fff); border-radius: 20px; text-align: center; border-left: 6px solid var(--ethio-yellow); box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
+        
+        /* ማስታወቂያ ባነር */
+        .ad-banner { margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 15px; text-align: center; font-size: 12px; color: #666; border: 1px dashed #bbb; cursor: pointer; }
+        
+        .footer { font-size: 9px; text-align: center; color: #999; margin-top: 15px; padding: 15px; border-top: 1px solid #eee; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="ad-background"></div>
+
+    <div class="header">
+        <h2 id="app-title" style="margin:0">ኢትዮ-ዘላለም ካላንደር</h2>
+        <small id="app-subtitle">Scientific Formula by Michael Alemayehu</small>
+    </div>
+    
+    <div class="content">
+        <div class="lang-switch">
+            <div class="lang-btn active" onclick="setLang('am', this)">አማርኛ</div>
+            <div class="lang-btn" onclick="setLang('om', this)">Oromoo</div>
+            <div class="lang-btn" onclick="setLang('ti', this)">ትግርኛ</div>
+            <div class="lang-btn" onclick="setLang('en', this)">English</div>
+        </div>
+
+        <div class="widget-search">
+            <div class="input-row">
+                <input type="number" id="y-in" value="2018">
+                <select id="m-in" onchange="search()"></select>
+                <input type="number" id="d-in" value="22" min="1" max="30">
+                <button onclick="search()" style="background:var(--primary); color:white; border:none; border-radius:12px; cursor:pointer; font-weight:bold; font-size:18px;">Go</button>
+            </div>
+        </div>
+
+        <div class="calendar-grid" id="grid"></div>
+
+        <div class="info-panel">
+            <div id="date-label" style="font-weight:bold; font-size:18px; color:#333;">ቀን ይምረጡ</div>
+            <div id="gc-label" style="font-size:13px; color:#666; margin:6px 0;">European Date: --</div>
+            <div id="holiday-label" style="color:var(--ethio-red); font-weight:bold; font-size:15px; min-height:20px;"></div>
+        </div>
+
+        <div class="ad-banner">
+            <strong style="color:var(--primary)">Sponsorship Spotlight</strong><br>
+            Your brand logo and message displayed here.
+        </div>
+
+        <div class="footer">
+            <b>Precision Constant: 0.9999999936</b><br>
+            © Michael Alemayehu - International Patent Pending (WIPO/PCT).<br>
+            Precision: 1 day deviation per 86,400 years.
+        </div>
+    </div>
+</div>
+
+<script>
+    let curLang = 'am';
+    const holidays = {"1-1":"እንቁጣጣሽ", "1-17":"መስቀል", "4-29":"ገና", "5-11":"ጥምቀት", "6-23":"አድዋ", "9-1":"የላባደሮች ቀን"};
+    
+    const data = {
+        am: { title: "ኢትዮ-ዘላለም ካላንደር", days: ['እሁ', 'ሰኞ', 'ማክ', 'ረቡ', 'ሐሙ', 'አር', 'ቅዳ'], months: ["", "መስከረም", "ጥቅምት", "ህዳር", "ታህሳስ", "ጥር", "የካቲት", "መጋቢት", "ሚያዝያ", "ግንቦት", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጳጉሜ"], euroText: "የአውሮፓ ቀን: " },
+        om: { title: "Kalendara Itoophiyaa", days: ['Dil', 'Wix', 'Foo', 'Rob', 'Kam', 'Jim', 'San'], months: ["", "Fulbaana", "Onkololeessa", "Sadaasa", "Muddee", "Amajjii", "Gurraandhala", "Bitootessa", "Eebila", "Caamsaa", "Waxabajjii", "Aadaala", "Hagayya", "Qaammee"], euroText: "Guyyaa Awurooppaa: " },
+        ti: { title: "ኢትዮ-ዘላለም ካላንደር", days: ['ሰን', 'ሰኑ', 'ሰሉ', 'ረቡ', 'ሓሙ', 'ዓር', 'ቀዳ'], months: ["", "መስከረም", "ጥቅምቲ", "ሕዳር", "ታሕሳስ", "ጥሪ", "ለካቲት", "መጋቢት", "ሚያዝያ", "ግንቦት", "ሰነ", "ሓምለ", "ነሓሰ", "ጳጉሜን"], euroText: "ዕለት ኣውሮፓ: " },
+        en: { title: "Eternal Ethio-Calendar", days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], months: ["", "Meskerem", "Tikimt", "Hidar", "Tahsas", "Tirr", "Yekatit", "Megabit", "Miazia", "Ginbot", "Sene", "Hamle", "Nehase", "Pagume"], euroText: "European Date: " }
+    };
+
+    function setLang(l, btn) {
+        curLang = l;
+        // የነበረውን ቀን አስታውስ
+        let y = document.getElementById('y-in').value;
+        let m = document.getElementById('m-in').value;
+        let d = document.getElementById('d-in').value;
+
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        document.getElementById('app-title').innerText = data[l].title;
+        fillMonths(m); 
+        render(parseInt(y), parseInt(m), parseInt(d));
+    }
+
+    function fillMonths(selectedM) {
+        const sel = document.getElementById('m-in');
+        sel.innerHTML = '';
+        data[curLang].months.forEach((m, i) => {
+            if(i === 0) return;
+            let opt = document.createElement('option');
+            opt.value = i;
+            opt.innerText = m;
+            if(i == selectedM) opt.selected = true;
+            sel.appendChild(opt);
+        });
+    }
+
+    function getDayOfWeek(y, m, d) {
+        let yDiv4 = Math.floor(y / 4);
+        let total = (1 + y + yDiv4) + (m - 1) * 2 + d;
+        let factor = (total / 7) % 1;
+        let decimal = Math.round(factor * 100) / 100;
+        const map = { 0:0, 0.14:1, 0.29:2, 0.43:3, 0.57:4, 0.71:5, 0.86:6 };
+        return map[decimal] || 0;
+    }
+
+    function search() {
+        let y = parseInt(document.getElementById('y-in').value);
+        let m = parseInt(document.getElementById('m-in').value);
+        let d = parseInt(document.getElementById('d-in').value);
+        render(y, m, d);
+    }
+
+    function render(year, month, target) {
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+        
+        // Headers
+        data[curLang].days.forEach(h => {
+            let d = document.createElement('div'); 
+            d.className = 'day-header'; 
+            d.innerText = h; 
+            grid.appendChild(d);
+        });
+
+        let first = getDayOfWeek(year, month, 1);
+        let totalDays = (month === 13) ? (year % 4 === 3 ? 6 : 5) : 30;
+
+        // Empty spots
+        for (let i = 0; i < first; i++) grid.appendChild(document.createElement('div'));
+
+        // Days
+        for (let d = 1; d <= totalDays; d++) {
+            let div = document.createElement('div');
+            div.className = 'calendar-day';
+            if (holidays[month + "-" + d]) div.classList.add('holiday');
+            
+            // European Date Sync (GC)
+            let gc = new Date(year + 8, 8, 11);
+            gc.setDate(gc.getDate() + ((month - 1) * 30) + (d - 1));
+            let gcDay = gc.getDate();
+
+            div.innerHTML = `<span>${d}</span><span class="greg-num">${gcDay}</span>`;
+            div.onclick = () => {
+                document.getElementById('d-in').value = d;
+                updateInfo(year, month, d, gc.toDateString(), div);
+            };
+            
+            if(d === target) {
+                div.classList.add('selected');
+                updateInfo(year, month, d, gc.toDateString(), div);
+            }
+            grid.appendChild(div);
+        }
+    }
+
+    function updateInfo(y, m, d, gc, el) {
+        const dayNames = data[curLang].days;
+        const monthNames = data[curLang].months;
+        let dayIdx = getDayOfWeek(y, m, d);
+        
+        document.getElementById('date-label').innerText = `${monthNames[m]} ${d}, ${y}`;
+        document.getElementById('gc-label').innerText = data[curLang].euroText + gc;
+        document.getElementById('holiday-label').innerText = holidays[m + "-" + d] ? "🌼 " + holidays[m + "-" + d] + " 🌼" : "";
+        
+        document.querySelectorAll('.calendar-day').forEach(i => i.classList.remove('selected'));
+        if(el) el.classList.add('selected');
+    }
+
+    window.onload = () => {
+        fillMonths(5);
+        render(2018, 5, 22);
+    };
+</script>
+</body>
+</html>
